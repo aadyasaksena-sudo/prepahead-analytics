@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrepAhead analytics</title>
+<style>
+:root{--color-fg:#16202a;--color-fg-muted:#5b6773;--color-bg:#f6f8fa;--color-panel:#fff;--color-border-line:#dde3e9;
+--font-anthropic-sans:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;--font-anthropic-serif:Georgia,'Times New Roman',serif;
+--cds-font-size-caption:12px;--cds-font-size-body:14px;--cds-font-size-heading:16px;--cds-font-size-title:28px;
+--cds-gap-sm:8px;--cds-gap-md:16px;--cds-gap-lg:24px;--cds-pad-lg:20px;--cds-radius:10px;
+--cds-chart-grid:#e6ebf0;--cds-chart-axis:#aab4be;--cds-chart-reference:#8894a0;--cds-text-secondary:#5b6773;
+--cds-surface-popover:#fff;--cds-border:#dde3e9;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.12);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--color-fg:#e8edf2;--color-fg-muted:#9aa6b2;--color-bg:#12171c;--color-panel:#1a2128;--color-border-line:#2b343d;
+--cds-chart-grid:#26303a;--cds-chart-axis:#4a5663;--cds-chart-reference:#6c7a88;--cds-text-secondary:#9aa6b2;--cds-surface-popover:#1a2128;--cds-border:#2b343d;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.5);color-scheme:dark}}
+body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans);font-size:14px}
+.wrap{padding:24px max(16px,env(safe-area-inset-left,0px))}
+
+
+.pa{display:flex;flex-direction:column;gap:var(--cds-gap-lg);color:var(--color-fg);font-family:var(--font-anthropic-sans);max-width:1100px;margin:0 auto}
+.pa h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.pa-sub{color:var(--color-fg-muted);margin:6px 0 0;max-width:62ch}
+.pa-head{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);justify-content:space-between;align-items:flex-end}
+.pa-ranges{display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:999px}
+.pa-ranges button{font:inherit;border:0;background:transparent;color:var(--color-fg-muted);padding:6px 14px;border-radius:999px;cursor:pointer;min-height:32px;font-variant-numeric:tabular-nums}
+.pa-ranges button:hover{color:var(--color-fg)}
+.pa-ranges button[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg)}
+.pa-ranges button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.pa-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.pa-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.pa-kl{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.pa-kv{font-family:var(--font-anthropic-serif);font-size:32px;line-height:1.2;font-variant-numeric:tabular-nums;margin-top:4px}
+.pa-kv.pa-na{font-family:var(--font-anthropic-sans);font-size:var(--cds-font-size-body);color:var(--color-fg-muted);padding:8px 0}
+.pa-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0}
+.pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:var(--cds-gap-md)}
+.pa-card h2{font-size:var(--cds-font-size-heading);font-weight:500;margin:0 0 2px}
+.pa-card .pa-note{margin-bottom:var(--cds-gap-sm)}
+.pa-chart{position:relative;min-height:240px}
+.pa-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);color:var(--cds-text-secondary);font-size:12px;padding:6px 8px;border-radius:6px;white-space:nowrap;z-index:2}
+.pa-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pa-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.pa-cap{margin:8px 0 0;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pa-tablewrap{overflow-x:auto}
+.pa table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pa th{text-align:right;font-size:var(--cds-font-size-caption);font-weight:500;color:var(--color-fg-muted);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.pa th:first-child,.pa td:first-child{text-align:left}
+.pa td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--color-border-line)}
+.pa td:first-child{min-width:200px}
+.pa td.pa-empty{text-align:left;color:var(--color-fg-muted)}
+.pa details{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.pa summary{cursor:pointer;color:var(--color-fg)}
+.pa details p{max-width:70ch;margin:8px 0 0}
+</style></head>
+<body><div class="wrap"><div class="pa">
+  <div class="pa-head">
+    <div>
+      <h1 id="pa-title">PrepAhead analytics</h1>
+      <p class="pa-sub" id="pa-summary" data-draw="summary">—</p>
+    </div>
+    <div class="pa-ranges" role="group" aria-label="Time range">
+      <button type="button" data-range="1D" aria-pressed="false">1D</button>
+      <button type="button" data-range="1W" aria-pressed="false">1W</button>
+      <button type="button" data-range="1M" aria-pressed="false">1M</button>
+      <button type="button" data-range="3M" aria-pressed="true">3M</button>
+      <button type="button" data-range="1Y" aria-pressed="false">1Y</button>
+      <button type="button" data-range="2Y" aria-pressed="false">2Y</button>
+      <button type="button" data-range="3Y" aria-pressed="false">3Y</button>
+      <button type="button" data-range="4Y" aria-pressed="false">4Y</button>
+    </div>
+  </div>
+
+  <div class="pa-kpis" id="pa-kpis">
+    <div class="pa-card"><div class="pa-kl">Total users</div><div class="pa-kv" data-draw="k_total">—</div></div>
+    <div class="pa-card"><div class="pa-kl">New users</div><div class="pa-kv" data-draw="k_new">—</div></div>
+    <div class="pa-card"><div class="pa-kl">Cities reached</div><div class="pa-kv" data-draw="k_cities">—</div></div>
+    <div class="pa-card"><div class="pa-kl">Event count</div><div class="pa-kv" data-draw="k_events">—</div></div>
+    <div class="pa-card"><div class="pa-kl" data-draw="k_durlabel">—</div><div class="pa-kv" data-draw="k_dur">—</div></div>
+  </div>
+  <p class="pa-note" data-draw="kpi_note">—</p>
+
+  <div class="pa-card" id="pa-overview-card" data-embeddable>
+    <h2 id="pa-overview-h">Users over time</h2>
+    <div class="pa-chart" data-draw="overview" data-source="users_daily users_weekly">—</div>
+  </div>
+
+  <div class="pa-grid">
+    <div class="pa-card" id="pa-nvr-card" data-embeddable>
+      <h2 id="pa-nvr-h">New vs returning users</h2>
+      <div class="pa-chart" data-draw="nvr" data-source="users_daily">—</div>
+    </div>
+    <div class="pa-card" id="pa-cities-card" data-embeddable>
+      <h2 id="pa-cities-h">Active users by city</h2>
+      <div class="pa-chart" data-draw="cities" data-source="cities_daily">—</div>
+    </div>
+  </div>
+
+  <div class="pa-card" id="pa-pages-card" data-embeddable>
+    <h2 id="pa-pages-h">Top pages and screens</h2>
+    <p class="pa-note">Shown for 1M and longer. The GA screenshot does not state its date window.</p>
+    <div class="pa-tablewrap">
+      <table data-source="top_pages" data-row-key="page" aria-labelledby="pa-pages-h">
+        <thead><tr>
+          <th data-field="page">Page title</th>
+          <th data-field="views">Views</th>
+          <th data-field="active_users">Active users</th>
+          <th data-field="event_count">Event count</th>
+          <th data-field="bounce_rate">Bounce rate</th>
+        </tr></thead>
+        <tbody data-draw="pages"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <details id="pa-about">
+    <summary>About this data</summary>
+    <p>Exact, read from your Google Analytics screenshots on Dec 11, 2026: the since-launch and last-28-day headline figures and the top pages table. Event count since launch is shown as GA rounded it (3.6K).</p>
+    <p>Estimated by reading the charts, so treat as approximate: daily new and returning users (Nov 13 to Dec 10), users per week since Oct 7, and daily active users for five cities. Counts for the other cities (69 in total) are Data unavailable.</p>
+    <p>Nothing here is live. Ranges longer than the data show zero before launch on Oct 7, 2026. Figures that GA did not give for a range show Data unavailable. To refresh, send new GA screenshots or an export.</p>
+  </details>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const CSV={"kpis": "window,total_users,new_users,event_count,duration_label,duration_text,cities_reached\nsince_launch,248,247,3600,Avg. session duration,4m 56s,\nlast_28_days,115,104,1525,Avg. engagement time,1m 01s,69\n", "top_pages": "page,views,active_users,event_count,bounce_rate\nPrepAhead,254,74,722,52.3\nPrepAhead - SSAT ISEE or HSPT Prep,75,33,206,32.1\nPrepAhead - Admission Roadmap,53,19,135,24.3\nPrepAhead - Essay Writing,44,21,118,25.0\nPrepAhead - Admission Checklist,29,9,77,10.5\nPrepAhead - Success Stories,26,8,75,0.0\nPrepAhead - For Parents,22,9,56,5.9\n", "users_daily": "date,new,returning\n2026-11-13,5,2\n2026-11-14,2,2\n2026-11-15,12,6\n2026-11-16,4,3\n2026-11-17,1,1\n2026-11-18,6,1\n2026-11-19,6,4\n2026-11-20,6,1\n2026-11-21,9,2\n2026-11-22,0,0\n2026-11-23,6,3\n2026-11-24,2,1\n2026-11-25,4,0\n2026-11-26,0,0\n2026-11-27,2,0\n2026-11-28,0,0\n2026-11-29,4,6\n2026-11-30,6,2\n2026-12-01,8,2\n2026-12-02,4,1\n2026-12-03,2,2\n2026-12-04,6,1\n2026-12-05,2,0\n2026-12-06,1,2\n2026-12-07,2,1\n2026-12-08,3,1\n2026-12-09,1,2\n2026-12-10,0,3\n", "users_weekly": "date,users\n2026-10-07,0\n2026-10-14,7\n2026-10-21,50\n2026-10-28,37\n2026-11-04,42\n2026-11-11,37\n2026-11-18,50\n2026-11-25,18\n2026-12-02,41\n2026-12-10,14\n", "cities_daily": "date,Sunnyvale,Palo Alto,Prineville,San Jose,Council Bluffs\n2026-11-13,2,0,0,0,1\n2026-11-14,1,0,0,0,0\n2026-11-15,2,0,3,2,1\n2026-11-16,2,0,0,0,0\n2026-11-17,1,0,0,0,1\n2026-11-18,1,0,0,0,0\n2026-11-19,0,0,2,1,1\n2026-11-20,1,0,2,1,0\n2026-11-21,2,0,0,0,1\n2026-11-22,0,0,0,0,0\n2026-11-23,1,2,0,0,0\n2026-11-24,0,1,0,0,0\n2026-11-25,0,0,0,0,0\n2026-11-26,0,0,0,0,0\n2026-11-27,0,0,0,0,0\n2026-11-28,0,0,0,0,0\n2026-11-29,3,2,0,0,0\n2026-11-30,2,0,0,0,0\n2026-12-01,1,0,0,1,0\n2026-12-02,1,0,0,0,0\n2026-12-03,1,1,0,0,0\n2026-12-04,0,0,0,0,0\n2026-12-05,1,0,0,0,0\n2026-12-06,0,0,0,0,0\n2026-12-07,1,0,0,0,0\n2026-12-08,0,0,0,0,0\n2026-12-09,0,1,0,0,0\n2026-12-10,0,1,0,0,1\n"};
+const DATA={};for(const k in CSV)DATA[k]=d3.csvParse(CSV[k]);
+const draws={};
+window.dash={colors:['#2563eb','#d97706','#16a34a','#9333ea','#dc2626'],
+ data:(id)=>({status:DATA[id]?'ok':'missing',data:DATA[id]||[]}),
+ draw:(name,fn)=>{ if(fn){draws[name]=fn;} document.querySelectorAll('[data-draw="'+name+'"]').forEach(el=>{try{draws[name]&&draws[name](el);}catch(e){console.error(name,e);}}); }};
+let _t;window.addEventListener('resize',()=>{clearTimeout(_t);_t=setTimeout(()=>Object.keys(draws).forEach(n=>dash.draw(n)),120);});
+</script>
+<script>
+(function () {
+  const RANGES = {'1D':1,'1W':7,'1M':28,'3M':91,'1Y':365,'2Y':730,'3Y':1095,'4Y':1460};
+  const WORD = {'1D':'the last day','1W':'the last 7 days','1M':'the last 28 days','3M':'the last 3 months','1Y':'the last year','2Y':'the last 2 years','3Y':'the last 3 years','4Y':'the last 4 years'};
+  const parse = d3.utcParse('%Y-%m-%d');
+  const END = parse('2026-12-10');
+  const FIRST_DAILY = parse('2026-11-13');
+  const fmtDay = d3.utcFormat('%b %-d, %Y');
+  window.paRange = window.paRange || '3M';
+
+  const start = (rg) => d3.utcDay.offset(END, -(RANGES[rg] - 1));
+  const rows = (id) => { const g = dash.data(id); return g.status === 'ok' ? g.data : null; };
+  const num = (v) => d3.format(',')(v);
+
+  function sync() {
+    document.querySelectorAll('.pa-ranges button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.range === window.paRange)));
+  }
+  sync();
+  const NAMES = ['summary','k_total','k_new','k_cities','k_events','k_durlabel','k_dur','kpi_note','overview','nvr','cities','pages'];
+  document.querySelectorAll('.pa-ranges button').forEach((b) => {
+    b.addEventListener('click', () => { window.paRange = b.dataset.range; sync(); NAMES.forEach((n) => dash.draw(n)); });
+  });
+
+  function kpi() {
+    const k = rows('kpis'); const d = rows('users_daily');
+    if (!k || !d) return null;
+    const m = {}; k.forEach((r) => { m[r.window] = r; });
+    const rg = window.paRange; const days = RANGES[rg];
+    if (days > 28) {
+      const r = m.since_launch;
+      return {exact: true, w: 'since_launch', total: num(+r.total_users), new: num(+r.new_users), cities: (+m.last_28_days.cities_reached) + '+', events: '3.6K', dur: r.duration_text, durLabel: r.duration_label,
+        note: 'Since launch on Oct 7, 2026, from the GA overview. Event count is rounded by GA. Cities reached is at least the 69 seen in the last 28 days.'};
+    }
+    if (days === 28) {
+      const r = m.last_28_days;
+      return {exact: true, w: 'last_28_days', total: num(+r.total_users), new: num(+r.new_users), cities: num(+r.cities_reached), events: num(+r.event_count), dur: r.duration_text, durLabel: r.duration_label,
+        note: 'Nov 13 to Dec 10, 2026, from GA. This window reports average engagement time, not session duration.'};
+    }
+    const s = start(rg);
+    const win = d.filter((x) => parse(x.date) >= s);
+    return {exact: false, total: null, cities: null, new: num(d3.sum(win, (x) => +x.new)), events: null, dur: null, durLabel: 'Avg. session duration',
+      note: 'New users are estimated from the daily chart. GA did not give the other figures for ' + WORD[rg] + '.'};
+  }
+
+  function setVal(el, text, mark) {
+    el.classList.toggle('pa-na', text == null);
+    el.textContent = text == null ? 'Data unavailable' : text;
+    if (mark) { el.dataset.source = 'kpis'; el.dataset.field = mark.field; el.dataset.where = 'window=' + mark.w; }
+    else { delete el.dataset.source; delete el.dataset.field; delete el.dataset.where; }
+  }
+  dash.draw('k_total', (el) => { const k = kpi(); if (!k) { el.textContent = '—'; return; } setVal(el, k.total, k.exact && {field: 'total_users', w: k.w}); });
+  dash.draw('k_new', (el) => { const k = kpi(); if (!k) { el.textContent = '—'; return; } setVal(el, k.new, k.exact && {field: 'new_users', w: k.w}); });
+  dash.draw('k_cities', (el) => { const k = kpi(); if (!k) { el.textContent = '—'; return; } setVal(el, k.cities, k.exact && k.w === 'last_28_days' && {field: 'cities_reached', w: k.w}); });
+  dash.draw('k_events', (el) => { const k = kpi(); if (!k) { el.textContent = '—'; return; } setVal(el, k.events, k.exact && k.w === 'last_28_days' && {field: 'event_count', w: k.w}); });
+  dash.draw('k_dur', (el) => { const k = kpi(); if (!k) { el.textContent = '—'; return; } setVal(el, k.dur, k.exact && {field: 'duration_text', w: k.w}); });
+  dash.draw('k_durlabel', (el) => { const k = kpi(); el.textContent = k ? k.durLabel : '—'; });
+  dash.draw('kpi_note', (el) => { const k = kpi(); el.textContent = k ? k.note : '—'; });
+
+  dash.draw('summary', (el) => {
+    const k = rows('kpis');
+    if (!k) { el.textContent = '—'; return; }
+    const a = k.find((r) => r.window === 'since_launch'); const b = k.find((r) => r.window === 'last_28_days');
+    el.textContent = a.total_users + ' users since launch on Oct 7, 2026. The last 28 days had ' + b.total_users + ' active users, ' + b.new_users + ' of them new.';
+  });
+
+  function lineChart(el, series, o) {
+    el.replaceChildren();
+    const W = Math.max(260, el.clientWidth || 600); const H = o.h || 260;
+    const m = {t: 12, r: 24, b: 28, l: 34};
+    const all = series.flatMap((s) => s.points);
+    const x = d3.scaleUtc().domain(o.domain).range([m.l, W - m.r]);
+    const ymax = Math.max(4, d3.max(all, (p) => p.v) || 0);
+    const y = d3.scaleLinear().domain([0, ymax]).nice(4).range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', o.aria).style('display', 'block');
+    svg.append('g').selectAll('line').data(y.ticks(4)).join('line')
+      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(y.ticks(4)).join('text')
+      .attr('x', m.l - 6).attr('y', (t) => y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').attr('font-size', 11).style('fill', 'var(--cds-text-secondary)').text((t) => t);
+    const spanDays = (o.domain[1] - o.domain[0]) / 864e5;
+    const tf = d3.utcFormat(spanDays > 150 ? '%b %Y' : '%b %-d');
+    const ticks = x.ticks(Math.max(3, Math.min(6, Math.floor(W / 90))));
+    svg.append('g').selectAll('text').data(ticks).join('text')
+      .attr('x', (t) => x(t)).attr('y', H - 8).attr('text-anchor', 'middle').attr('font-size', 11).style('fill', 'var(--cds-text-secondary)').text(tf);
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
+    series.forEach((s, i) => {
+      const c = dash.colors[i % dash.colors.length];
+      if (series.length === 1 && s.points.length > 1) {
+        svg.append('path').datum(s.points).attr('d', d3.area().x((p) => x(p.d)).y0(y(0)).y1((p) => y(p.v))).style('fill', c).style('fill-opacity', 0.12);
+      }
+      svg.append('path').datum(s.points).attr('d', d3.line().x((p) => x(p.d)).y((p) => y(p.v))).style('fill', 'none').style('stroke', c).attr('stroke-width', 2);
+      const dots = s.points.length <= 8 ? s.points : [s.points[s.points.length - 1]];
+      svg.append('g').selectAll('circle').data(dots).join('circle').attr('cx', (p) => x(p.d)).attr('cy', (p) => y(p.v)).attr('r', 3.5).style('fill', c);
+    });
+    const tip = d3.select(el).append('div').attr('class', 'pa-tip').style('display', 'none');
+    const rule = svg.append('line').attr('y1', m.t).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
+    const ref = series[0].points;
+    const bis = d3.bisector((p) => p.d).center;
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('mousemove touchmove', (ev) => {
+        const px = d3.pointer(ev, svg.node())[0];
+        const p = ref[bis(ref, x.invert(px))]; if (!p) return;
+        rule.attr('x1', x(p.d)).attr('x2', x(p.d)).style('display', null);
+        const lines = series.map((s) => { const q = s.points.find((z) => +z.d === +p.d); return s.name + ': ' + (q ? q.v : '0'); });
+        tip.style('display', null).html('').append('div').text(fmtDay(p.d));
+        lines.forEach((t) => tip.append('div').text(t));
+        const left = Math.min(Math.max(0, x(p.d) + 10), W - 150);
+        tip.style('left', left + 'px').style('top', '8px');
+      })
+      .on('mouseleave touchend', () => { tip.style('display', 'none'); rule.style('display', 'none'); });
+    if (o.legend) {
+      const lg = d3.select(el).append('div').attr('class', 'pa-legend');
+      series.forEach((s, i) => {
+        const it = lg.append('span'); it.append('i').style('background', dash.colors[i % dash.colors.length]);
+        it.append('span').text(s.name + (s.total != null ? ' · ' + s.total : ''));
+      });
+    }
+    if (o.caption) d3.select(el).append('p').attr('class', 'pa-cap').text(o.caption);
+  }
+
+  const domainFor = (s, floor) => {
+    const a = floor && s < floor ? floor : s;
+    return RANGES[window.paRange] === 1 ? [d3.utcDay.offset(END, -1), d3.utcDay.offset(END, 1)] : [a, END];
+  };
+
+  dash.draw('overview', (el) => {
+    const d = rows('users_daily'); const w = rows('users_weekly');
+    if (!d || !w) { el.textContent = '—'; return; }
+    const rg = window.paRange; const days = RANGES[rg]; const s = start(rg);
+    let pts; let cap; let name;
+    if (days <= 28) {
+      pts = d.map((x) => ({d: parse(x.date), v: +x.new + +x.returning})).filter((p) => p.d >= s);
+      name = 'Users per day (est.)'; cap = 'Daily users, new plus returning, estimated from the GA charts.';
+    } else {
+      pts = w.map((x) => ({d: parse(x.date), v: +x.users}));
+      if (s < pts[0].d) pts.unshift({d: s, v: 0});
+      pts = pts.filter((p) => p.d >= s);
+      name = 'Users per week (est.)'; cap = 'Users per week, estimated from the GA overview chart. No data before Oct 7, 2026.';
+    }
+    lineChart(el, [{name, points: pts}], {domain: domainFor(s), aria: 'Line chart of ' + name + ' over ' + WORD[rg], caption: cap});
+  });
+
+  dash.draw('nvr', (el) => {
+    const d = rows('users_daily');
+    if (!d) { el.textContent = '—'; return; }
+    const rg = window.paRange; const s = start(rg);
+    const p = d.map((x) => ({d: parse(x.date), n: +x.new, r: +x.returning})).filter((q) => q.d >= s);
+    lineChart(el, [
+      {name: 'New', points: p.map((q) => ({d: q.d, v: q.n})), total: d3.sum(p, (q) => q.n)},
+      {name: 'Returning', points: p.map((q) => ({d: q.d, v: q.r})), total: d3.sum(p, (q) => q.r)}
+    ], {domain: domainFor(s, FIRST_DAILY), legend: true, aria: 'Line chart of new and returning users per day',
+        caption: 'Estimated from the GA chart. Daily data exists from Nov 13, 2026 only.'});
+  });
+
+  dash.draw('cities', (el) => {
+    const c = rows('cities_daily');
+    if (!c) { el.textContent = '—'; return; }
+    const rg = window.paRange; const s = start(rg);
+    const names = ['Sunnyvale', 'Palo Alto', 'Prineville', 'San Jose', 'Council Bluffs'];
+    const win = c.map((x) => ({d: parse(x.date), x})).filter((q) => q.d >= s);
+    const series = names.map((n) => ({name: n, points: win.map((q) => ({d: q.d, v: +q.x[n]})), total: d3.sum(win, (q) => +q.x[n])}));
+    lineChart(el, series, {domain: domainFor(s, FIRST_DAILY), legend: true, aria: 'Line chart of daily active users for five cities',
+      caption: 'Top five cities, estimated from the GA chart. The other cities (69 in total) are Data unavailable.'});
+  });
+
+  dash.draw('pages', (tb) => {
+    const r = rows('top_pages');
+    tb.replaceChildren();
+    if (!r) return;
+    if (RANGES[window.paRange] < 28) {
+      const tr = d3.select(tb).append('tr'); tr.append('td').attr('class', 'pa-empty').attr('colspan', 5).text('Data unavailable for this range.');
+      return;
+    }
+    const max = d3.max(r, (x) => +x.views);
+    r.forEach((x) => {
+      const tr = d3.select(tb).append('tr');
+      const pct = (+x.views / max) * 100;
+      tr.append('td').text(x.page).style('background-image', 'linear-gradient(to right, color-mix(in srgb, ' + dash.colors[0] + ' 22%, transparent) ' + pct + '%, transparent ' + pct + '%)');
+      tr.append('td').text(num(+x.views));
+      tr.append('td').text(num(+x.active_users));
+      tr.append('td').text(num(+x.event_count));
+      tr.append('td').text(d3.format('.1f')(+x.bounce_rate) + '%');
+    });
+  });
+})();
+</script>
+</body></html>
